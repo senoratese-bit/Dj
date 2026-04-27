@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Бизнес-Ланч — Доставка обедов</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            margin: 0;
+            padding: 20px;
+            padding-bottom: 100px;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 20% 30%, #0f172a, #020617);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .card {
+            background: rgba(30, 41, 59, 0.95);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        button {
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin: 8px 0;
+            transition: 0.2s;
+        }
+        button:active { opacity: 0.8; transform: scale(0.98); }
+        .btn-secondary { background: #1e293b; border: 1px solid #6366f1; color: #6366f1; }
+        .btn-cart { background: #10b981; }
+        .hidden { display: none !important; }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 12px;
+            border-top: 1px solid rgba(99, 102, 241, 0.3);
+            z-index: 100;
+        }
+        .nav-btn {
+            background: transparent;
+            color: #94a3b8;
+            font-size: 14px;
+            padding: 8px 6px;
+            margin: 0;
+            width: auto;
+            flex: 1;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 0;
+        }
+        .nav-btn.active { color: #6366f1; border-bottom: 2px solid #6366f1; border-radius: 0; }
+        .menu-item {
+            background: rgba(51, 65, 85, 0.9);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        .menu-item img {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            object-fit: cover;
+        }
+        .item-info { flex: 1; text-align: left; }
+        .item-name { font-weight: 600; font-size: 18px; margin-bottom: 4px; }
+        .item-price { color: #a5b4fc; font-size: 15px; font-weight: 500; }
+        .cart-count {
+            background: #6366f1;
+            color: white;
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 14px;
+            margin-left: 8px;
+        }
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #c7d2fe;
+            margin: 24px 0 12px 0;
+        }
+        .total-bar {
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 14px 20px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #6366f1;
+        }
+        .roulette-container {
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 16px 0;
+            border: 1px solid #f59e0b;
+            text-align: center;
+        }
+        .roulette-prize {
+            font-size: 20px;
+            font-weight: bold;
+            color: #fbbf24;
+            margin: 12px 0;
+            height: 30px;
+        }
+        .profile-balance {
+            font-size: 48px;
+            font-weight: bold;
+            color: #a5b4fc;
+            margin: 16px 0;
+        }
+        .admin-badge {
+            background: #10b981;
+            color: white;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 12px;
+            display: inline-block;
+            margin-top: 4px;
+        }
+        .creator-signature {
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 24px;
+            padding: 12px 0;
+            border-top: 1px solid #334155;
+        }
+        .creator-signature a {
+            color: #a5b4fc;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div id="mainPage">
+        <!-- Раздел Меню -->
+        <div id="menuContainer">
+            <div class="section-title">🔥 Популярные блюда</div>
+            <div id="popularMenu"></div>
+            <div class="section-title">🍽️ Основное меню</div>
+            <div id="regularMenu"></div>
+        </div>
+        <!-- Раздел Рулетка -->
+        <div id="rouletteContainer" class="hidden">
+            <div class="roulette-container">
+                <div style="font-size: 18px; font-weight: bold; color: #f59e0b;">🎰 Колесо удачи</div>
+                <div id="roulettePrize" class="roulette-prize">Жми "Крутить"</div>
+                <button id="spinRouletteBtn" onclick="spinRoulette()">🎲 Крутить</button>
+            </div>
+        </div>
+        <!-- Раздел Профиль -->
+        <div id="profileContainer" class="hidden">
+            <div class="card">
+                <div>💰 Мой баланс</div>
+                <div class="profile-balance" id="profileBalance">1000 ₽</div>
+                <div style="margin-top: 12px; font-size: 14px; opacity: 0.8;">Бонусные баллы за заказы</div>
+                <div style="margin-top: 18px; font-size: 13px; opacity: 0.6;">
+                    ID: <span id="userIdDisplay"></span>
+                    <span id="adminBadge" class="admin-badge hidden">Администратор</span>
+                </div>
+            </div>
+        </div>
+        <!-- Корзина -->
+        <div id="cartBar" class="total-bar hidden">
+            <div>Корзина: <span id="cartTotal">0</span>₽</div>
+            <button id="cartSendBtn" style="width: auto; margin: 0;">Заказать</button>
+        </div>
+        <!-- Подпись создателя -->
+        <div class="creator-signature">
+            Программист-создатель: <a href="https://t.me/senorate_se_official">@senorate_se_official</a>
+        </div>
+    </div>
+</div>
+<!-- Нижняя навигация -->
+<div class="bottom-nav">
+    <button id="navMenuBtn" class="nav-btn active">📋 Меню</button>
+    <button id="navRouletteBtn" class="nav-btn">🎰 Рулетка</button>
+    <button id="navProfileBtn" class="nav-btn">👤 Профиль</button>
+</div>
+
+<script>
+    const API_URL = 'https://botpyfinal.onrender.com';
+    const ADMIN_IDS = [6706047006, 5595239245];
+    
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+    
+    const user = tg.initDataUnsafe?.user;
+    const userId = user?.id || null;
+    const isAdmin = userId && ADMIN_IDS.includes(userId);
+    
+    // --- Меню ---
+    const popularItems = [
+        { id: 1, name: "Борщ с говядиной", price: 220, img: "https://img.icons8.com/color/96/borscht.png" },
+        { id: 2, name: "Салат Цезарь", price: 260, img: "https://img.icons8.com/color/96/salad.png" },
+        { id: 3, name: "Куриная котлета с пюре", price: 320, img: "https://img.icons8.com/color/96/chicken-leg.png" }
+    ];
+    
+    const regularItems = [
+        { id: 4, name: "Паста Карбонара", price: 380, img: "https://img.icons8.com/color/96/spaghetti.png" },
+        { id: 5, name: "Латте 300 мл", price: 190, img: "https://img.icons8.com/color/96/coffee-to-go.png" },
+        { id: 6, name: "Сок апельсиновый", price: 150, img: "https://img.icons8.com/color/96/orange-juice.png" },
+        { id: 7, name: "Греческий салат", price: 280, img: "https://img.icons8.com/color/96/greek-salad.png" },
+        { id: 8, name: "Тирамису", price: 220, img: "https://img.icons8.com/color/96/tiramisu.png" }
+    ];
+    
+    // Призы для рулетки (просто демо)
+    const roulettePrizes = [
+        "Скидка 10% на заказ",
+        "Бесплатная доставка",
+        "Бесплатный латте",
+        "Скидка 20% на заказ",
+        "Бонус 100 баллов",
+        "Ничего :("
+    ];
+    
+    let cart = {};
+    let balance = 1000; // Демо-баланс
+    
+    // --- Рендер меню ---
+    function renderMenu() {
+        document.getElementById('popularMenu').innerHTML = popularItems.map(item => menuItemHTML(item)).join('');
+        document.getElementById('regularMenu').innerHTML = regularItems.map(item => menuItemHTML(item)).join('');
+    }
+    
+    function menuItemHTML(item) {
+        return `
+            <div class="menu-item">
+                <img src="${item.img}" alt="${item.name}">
+                <div class="item-info">
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-price">${item.price} ₽</div>
+                </div>
+                <button onclick="removeFromCart(${item.id})" class="btn-secondary" style="width: 40px; padding: 6px;">−</button>
+                <span id="count-${item.id}">${cart[item.id] || 0}</span>
+                <button onclick="addToCart(${item.id})" style="width: 40px; padding: 6px;">+</button>
+            </div>
+        `;
+    }
+    
+    function addToCart(id) {
+        cart[id] = (cart[id] || 0) + 1;
+        updateCountsAndCart();
+    }
+    
+    function removeFromCart(id) {
+        if (cart[id] && cart[id] > 0) {
+            cart[id]--;
+            if (cart[id] === 0) delete cart[id];
+        }
+        updateCountsAndCart();
+    }
+    
+    function updateCountsAndCart() {
+        // Обновляем счётчики в меню
+        [...popularItems, ...regularItems].forEach(item => {
+            const span = document.getElementById(`count-${item.id}`);
+            if (span) span.innerText = cart[item.id] || 0;
+        });
+        // Обновляем корзину
+        const total = Object.keys(cart).reduce((sum, id) => {
+            const item = [...popularItems, ...regularItems].find(i => i.id == id);
+            return sum + (item ? item.price * cart[id] : 0);
+        }, 0);
+        document.getElementById('cartTotal').innerText = total;
+        const bar = document.getElementById('cartBar');
+        if (total > 0) bar.classList.remove('hidden');
+        else bar.classList.add('hidden');
+    }
+    
+    function sendOrder() {
+        const items = Object.keys(cart).map(id => {
+            const item = [...popularItems, ...regularItems].find(i => i.id == id);
+            return item ? `${item.name} x${cart[id]}` : '';
+        }).filter(Boolean).join(', ');
+        if (!items) return tg.showAlert('Выберите блюда для заказа');
+        tg.sendData(JSON.stringify({ type: 'new_order', items: items }));
+        tg.showAlert('✅ Заказ отправлен!');
+        cart = {};
+        updateCountsAndCart();
+    }
+    
+    // --- Рулетка ---
+    function spinRoulette() {
+        const prizeEl = document.getElementById('roulettePrize');
+        const btn = document.getElementById('spinRouletteBtn');
+        btn.disabled = true;
+        let count = 0;
+        const interval = setInterval(() => {
+            prizeEl.innerText = roulettePrizes[Math.floor(Math.random() * roulettePrizes.length)];
+            count++;
+            if (count > 15) {
+                clearInterval(interval);
+                const finalPrize = roulettePrizes[Math.floor(Math.random() * roulettePrizes.length)];
+                prizeEl.innerText = finalPrize;
+                tg.showAlert(`🎉 Ваш приз: ${finalPrize}`);
+                btn.disabled = false;
+            }
+        }, 100);
+    }
+    
+    // --- Навигация ---
+    function showTab(tab) {
+        document.getElementById('menuContainer').classList.toggle('hidden', tab !== 'menu');
+        document.getElementById('rouletteContainer').classList.toggle('hidden', tab !== 'roulette');
+        document.getElementById('profileContainer').classList.toggle('hidden', tab !== 'profile');
+        
+        document.getElementById('navMenuBtn').classList.toggle('active', tab === 'menu');
+        document.getElementById('navRouletteBtn').classList.toggle('active', tab === 'roulette');
+        document.getElementById('navProfileBtn').classList.toggle('active', tab === 'profile');
+        
+        if (tab === 'profile') {
+            document.getElementById('profileBalance').innerText = balance + ' ₽';
+        }
+    }
+    
+    // --- Инициализация ---
+    function init() {
+        renderMenu();
+        updateCountsAndCart();
+        
+        if (userId) {
+            document.getElementById('userIdDisplay').innerText = userId;
+            if (isAdmin) document.getElementById('adminBadge').classList.remove('hidden');
+            // Можно подтянуть реальный баланс с сервера
+            fetch(`${API_URL}/api/balance/${userId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.balance) balance = data.balance;
+                    document.getElementById('profileBalance').innerText = balance + ' ₽';
+                }).catch(() => {});
+        }
+        
+        document.getElementById('navMenuBtn').onclick = () => showTab('menu');
+        document.getElementById('navRouletteBtn').onclick = () => showTab('roulette');
+        document.getElementById('navProfileBtn').onclick = () => showTab('profile');
+        document.getElementById('cartSendBtn').onclick = sendOrder;
+    }
+    
+    init();
+</script>
+</body>
+</html>
